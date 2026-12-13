@@ -36,14 +36,20 @@ export default function ProjectsPage(): React.ReactElement {
                   {para}
                 </p>
               ))}
-              <a
-                href={p.url}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-block font-bold underline underline-offset-4 hover:text-primary"
-              >
-                Visit {new URL(p.url).hostname} →
-              </a>
+              {[
+                { label: `Visit ${new URL(p.url).hostname}`, url: p.url },
+                ...("links" in p ? p.links : []),
+              ].map((l) => (
+                <a
+                  key={l.url}
+                  href={l.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="block font-bold underline underline-offset-4 hover:text-primary"
+                >
+                  {l.label} →
+                </a>
+              ))}
             </CardContent>
           </Card>
         ))}

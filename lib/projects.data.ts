@@ -1,4 +1,4 @@
-// Add a project by adding one entry here; drop its hero image in public/assets/projects/.
+// Optional `links` adds more links under the main one. Add a project by adding one entry here; drop its hero image in public/assets/projects/.
 export const projects = [
   {
     title: "Machine — React drum machine",
@@ -27,5 +27,11 @@ export const projects = [
       "A live view of what I am listening to, pulled from Last.fm. See my top genres and tags, recent tracks with album art, and my top artists and albums.\n\nEach track links out to the streaming services it is on.",
     image: "/assets/projects/scrobbles.webp",
     url: "https://mannuelferreira.com/scrobbles",
+    links: [
+      {
+        label: "lastfm-nodejs-client on npm",
+        url: "https://www.npmjs.com/package/lastfm-nodejs-client",
+      },
+    ],
   },
 ];
