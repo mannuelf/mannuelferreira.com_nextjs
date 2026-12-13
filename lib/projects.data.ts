@@ -21,4 +21,11 @@ export const projects = [
     image: "/assets/projects/patchshelf.webp",
     url: "https://patchshelf.com/",
   },
+  {
+    title: "Scrobbles",
+    blurb:
+      "A live view of what I am listening to, pulled from Last.fm. See my top genres and tags, recent tracks with album art, and my top artists and albums.\n\nEach track links out to the streaming services it is on.",
+    image: "/assets/projects/scrobbles.webp",
+    url: "https://mannuelferreira.com/scrobbles",
+  },
 ];
