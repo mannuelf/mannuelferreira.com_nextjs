@@ -27,6 +27,9 @@ export function MobileNav(): React.ReactElement {
           <MobileLink onOpenChange={setOpen} href="/posts">
             Blog
           </MobileLink>
+          <MobileLink onOpenChange={setOpen} href="/projects">
+            Projects
+          </MobileLink>
           <MobileLink onOpenChange={setOpen} href="/about">
             About
           </MobileLink>

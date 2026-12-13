@@ -30,6 +30,15 @@ export function MainNav() {
         Posts
       </Link>
       <Link
+        href="/projects"
+        className={cn(
+          "text-normal text-black font-bold transition-colors hover:text-primary hidden sm:inline-block",
+          pathname === "/projects" ? "text-foreground" : "text-foreground/60",
+        )}
+      >
+        Projects
+      </Link>
+      <Link
         href="/about"
         className={cn(
           "text-normal text-black font-bold transition-colors hover:text-primary hidden sm:inline-block",
