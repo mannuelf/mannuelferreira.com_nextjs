@@ -1,0 +1,180 @@
+---
+published: true
+title: "One MCP server, three directories: MCP Registry, Claude and ChatGPT"
+excerpt: "I submitted the PATCH SHELF MCP server to the official MCP Registry, the Claude directory and the ChatGPT plugin directory in one morning. Here is each step, and the things that tripped me up."
+category: "Tools"
+tags: ["MCP", "AI", "Claude", "ChatGPT"]
+coverImage: "https://www.mannuelferreira.com/assets/blog/mcp-server-in-three-directories/cover.png"
+date: "2026-12-23T12:00:00.000Z"
+author:
+  name: "M Ferreira"
+  picture: "https://res.cloudinary.com/mannuel/image/upload/f_auto/v1604067445/images/mee.jpg"
+ogImage:
+  url: "https://www.mannuelferreira.com/assets/blog/mcp-server-in-three-directories/cover.png"
+---
+
+[PATCH SHELF](https://patchshelf.com) is my web app for saving synth patches as a picture of the real panel. It has an MCP server, so Claude or ChatGPT can read your patches, explain how a sound is made, and turn a knob for you.
+
+MCP (Model Context Protocol) is the open standard that lets an AI app call tools on your server. Building the server was one job. Getting people to find it was another. Until now you had to know the URL and paste it into a settings page.
+
+So I spent a morning submitting it to the three places that matter to me. I did it with a coding agent that wrote the code and filled in most of the forms. I did the parts that need a human: identity checks, DNS, passwords and accepting the terms.
+
+## TL;DR
+
+| Directory | What you need | Who approves it |
+| --- | --- | --- |
+| [MCP Registry](https://registry.modelcontextprotocol.io) | A domain or a GitHub account | Nobody, it is live when you publish |
+| [Claude](https://claude.com/docs/connectors/building/submission) | A paid Claude plan | An automatic scan, sometimes a person |
+| [ChatGPT](https://developers.openai.com/plugins/deploy/submission) | A verified OpenAI identity | OpenAI's review team |
+
+As I write this, the registry listing is live and the other two are in review. I will update this post when I hear back.
+
+## Fix your tools first
+
+Both Claude and ChatGPT read the tool list from your live server. If the tools are wrong, no form will save you.
+
+### Tell the truth in your annotations
+
+Every tool needs a title and hints that say how risky it is:
+
+```ts
+{
+  title: "Change a patch",
+  readOnlyHint: false,
+  destructiveHint: true,
+  openWorldHint: true,
+}
+```
+
+I got two of these wrong.
+
+PATCH SHELF keeps a version history, so you can undo every change. I had marked the "change a patch" tool as not destructive for that reason. OpenAI's guidelines say that being able to undo something is not enough. If a tool overwrites data, it is destructive.
+
+Then OpenAI's scan flagged all four of my write tools for `openWorldHint: false`:
+
+![OpenAI scan with one finding on each of the four write tools](/assets/blog/mcp-server-in-three-directories/openai-scan-findings.webp)
+
+A patch can be public, so a change can reach other people. Fair enough. I changed the hint, deployed, scanned again, and the findings were gone.
+
+The hints do real work. This is ChatGPT asking me before it overwrites a patch:
+
+![ChatGPT asks for permission before it restores a patch version](/assets/blog/mcp-server-in-three-directories/chatgpt-asks-permission.webp)
+
+### Describe the tool, don't boss the model
+
+My descriptions had lines like "Call this before you change a patch". That is an order to the model, and Claude's directory asks you to confirm that you have none. A description should say what the tool does:
+
+```diff
+- Use dry_run: true first to see the old and new values without saving.
++ With dry_run: true it returns the old and new values and saves nothing.
+```
+
+### Don't sell anything
+
+If your plan does not include AI access, my server used to answer with "upgrade here" and a link to the pricing page. OpenAI does not allow that. Now it says the account's plan does not include it, with a link to the documentation.
+
+## 1. The MCP Registry
+
+This is the easy one. You write a `server.json`:
+
+```json
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "com.patchshelf/patchshelf",
+  "title": "PATCH SHELF",
+  "description": "Read, explain, search and change synth patches saved as the control positions of a real synth.",
+  "version": "1.0.0",
+  "remotes": [{ "type": "streamable-http", "url": "https://patchshelf.com/mcp" }]
+}
+```
+
+The name is your domain backwards, so you have to prove that you own it with a DNS TXT record. Then you publish with the `mcp-publisher` command line tool:
+
+```bash
+mcp-publisher validate
+mcp-publisher login dns --domain "example.com" --private-key "$PRIVATE_KEY"
+mcp-publisher publish
+```
+
+Three things to know:
+
+- The TXT record goes on the root of the domain (`@`), not on a subdomain.
+- The `openssl` that comes with macOS cannot make the default key type. Use `brew install openssl@3`.
+- A published version can never be changed. If you make a typo, you publish a new version.
+
+## 2. Claude
+
+You need a paid Claude plan to submit. Add your server as a custom connector first and check that Claude sorts your tools the way you expect:
+
+![Claude lists the read-only tools and the write tools separately](/assets/blog/mcp-server-in-three-directories/claude-tool-permissions.webp)
+
+You also have to confirm that you tested every tool. I asked Claude to do it, one call each, with a table at the end:
+
+![Claude calls all 11 tools and reports the result of each](/assets/blog/mcp-server-in-three-directories/claude-tests-every-tool.webp)
+
+Then you fill in the form in the [developer portal](https://claude.ai/directory/manage). It is long but clear. Watch out for these:
+
+- The draft lives in your browser session, so finish it in the same tab.
+- Claude remembers the old tool list. After I changed my tools, I had to disconnect and reconnect the connector before the form saw them.
+- My browser autofilled a contact field with the wrong name. Read everything once more before you submit.
+
+![Claude confirms that the server is submitted for review](/assets/blog/mcp-server-in-three-directories/claude-submitted.webp)
+
+## 3. ChatGPT
+
+This was the most work.
+
+### Verify who you are
+
+OpenAI wants a verified person or business behind each plugin. In my case it asked for a billing method first and charged $5 in API credits. Check your billing page after that, because auto-reload was switched on:
+
+![Auto-reload is on with no monthly limit](/assets/blog/mcp-server-in-three-directories/openai-auto-reload.webp)
+
+"No monthly auto-reload limit" is not a phrase I enjoy reading next to my card.
+
+### Upload a ZIP
+
+The listing is a ZIP file with your texts, logo, sign-in settings and test cases:
+
+```text
+openai-plugin/
+├── plugin.json
+├── mcp.json
+└── assets/logo.svg
+```
+
+The short description has a limit of 30 characters. Mine is "Explain and edit synth patches", which is exactly 30.
+
+I keep this folder in the PATCH SHELF repository with a small test that compares it with the real server. If I rename a tool, the test fails before OpenAI notices.
+
+You also prove that you own the domain, this time with a token at `/.well-known/openai-apps-challenge`.
+
+### Write eight test cases
+
+OpenAI wants exactly five things your plugin should do and three it should refuse. My three refusals were deleting a patch, making a patch public, and reading somebody else's private patches.
+
+Reviewers need an account to run them. Make one just for them, with sample data and no two-step verification. Don't hand over your own.
+
+I ran all eight in ChatGPT first. This one still makes me smile:
+
+![ChatGPT creates a private Poly D patch and shows the panel](/assets/blog/mcp-server-in-three-directories/chatgpt-created-patch.webp)
+
+One tip. At first I thought ChatGPT was ignoring my server and searching the web. It was doing both. Type `@` and the name of your plugin before the question, and you can see that it is in use:
+
+![A question with the PATCH SHELF label in front of it](/assets/blog/mcp-server-in-three-directories/chatgpt-plugin-label.webp)
+
+(The broken image is there because a private test connection has no logo. The real listing does.)
+
+### Record a video
+
+The last thing is a screen recording of the test cases. Mine is four and a half minutes with no voice-over, uploaded to YouTube as unlisted. Then you accept OpenAI's statements, press submit, and wait.
+
+![The plugin is in review](/assets/blog/mcp-server-in-three-directories/openai-in-review.webp)
+
+## What I would do differently
+
+I would fix the annotations before opening any form. Each fix after that meant a deploy, a new scan and a reconnect.
+
+I would also make the reviewer account on day one. It is useful in all three places, and it keeps your own data out of the screenshots.
+
+If you have a synth and want to try it, the [PATCH SHELF AI agents page](https://patchshelf.com/ai-agents) explains how to connect it.
